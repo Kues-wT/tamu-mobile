@@ -4,6 +4,7 @@ import '../i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
 import '../api_service.dart';
+import '../app_target.dart';
 import '../admin/admin_shell.dart';
 import '../widgets/auth_widgets.dart';
 import 'buyer_home_screen.dart';
@@ -12,7 +13,11 @@ import 'register_screen.dart';
 
 /// TAMU Login screen (Figma "Auth" sign-in) - calls the real /login endpoint.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Shown above the form, e.g. when a saved login belonged on the other
+  /// TAMU site.
+  final String? notice;
+
+  const LoginScreen({super.key, this.notice});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -45,6 +50,17 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final user = await ApiService.login(email, password);
       if (!mounted) return;
+
+      // Each TAMU site is for its own users: the admin website for admins,
+      // the app for farmers and buyers.
+      final wrongSite = wrongPortalMessage(user.role);
+      if (wrongSite != null) {
+        await ApiService.logout();
+        if (!mounted) return;
+        setState(() => _loading = false);
+        _snack(wrongSite, TamuColors.danger);
+        return;
+      }
 
       // The ROLE comes from the database now, not from a button.
       final Widget destination = user.isAdmin
@@ -99,11 +115,28 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w700,
                           color: TamuColors.darkGreen)),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Sign in to your farmer or buyer account.',
-                    style: TextStyle(
+                  Text(
+                    kAdminPortal
+                        ? 'TAMU admin website. Sign in with your admin account.'
+                        : 'Sign in to your farmer or buyer account.',
+                    style: const TextStyle(
                         fontSize: 13, color: TamuColors.textSecondary),
                   ),
+                  if (widget.notice != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: TamuColors.amberBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        widget.notice!,
+                        style: const TextStyle(
+                            fontSize: 13, color: TamuColors.amber),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   AuthField(
                     label: 'Email',
@@ -137,20 +170,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     loading: _loading,
                     onPressed: _handleLogin,
                   ),
-                  const SizedBox(height: 6),
-                  AuthSwitchLine(
-                    prompt: 'New to TAMU?',
-                    action: 'Create account',
-                    onTap: _loading
-                        ? null
-                        : () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                  builder: (_) => const RegisterScreen()),
-                            ),
-                  ),
+                  // Admin accounts are made by an admin, never signed up for.
+                  if (!kAdminPortal) ...[
+                    const SizedBox(height: 6),
+                    AuthSwitchLine(
+                      prompt: 'New to TAMU?',
+                      action: 'Create account',
+                      onTap: _loading
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const RegisterScreen()),
+                              ),
+                    ),
+                  ],
                   // Demo shortcuts only in debug builds (flutter run). The
                   // release APK and the public web admin never show them.
-                  if (kDebugMode) ...[
+                  if (kDebugMode && !kAdminPortal) ...[
                     const SizedBox(height: 14),
                     _buildDemoAccounts(),
                   ],
