@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../i18n.dart';
 import '../theme.dart';
 import '../api_service.dart';
+import '../app_target.dart';
 import '../admin/admin_shell.dart';
 import 'buyer_home_screen.dart';
 import 'farmer_home_screen.dart';
@@ -50,6 +51,14 @@ class _StartupScreenState extends State<StartupScreen> {
     switch (result) {
       case SessionRestore.restored:
         final user = ApiService.currentUser!;
+        // A saved login from the other TAMU site is signed out here.
+        final wrongSite = wrongPortalMessage(user.role);
+        if (wrongSite != null) {
+          await ApiService.logout();
+          if (!mounted) return;
+          _replaceWith(LoginScreen(notice: wrongSite));
+          return;
+        }
         _replaceWith(user.isAdmin
             ? const AdminShell()
             : user.isFarmer
