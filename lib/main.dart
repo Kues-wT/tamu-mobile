@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'app_target.dart';
 import 'i18n.dart' show AppLanguage;
 import 'theme.dart';
 import 'screens/startup_screen.dart' as startup;
@@ -22,7 +23,8 @@ class TamuApp extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: AppLanguage.malay,
       builder: (context, malay, _) => MaterialApp(
-        title: 'TAMU',
+        // Browser tab name; the admin website keeps 'TAMU Admin'.
+        title: kAdminPortal ? 'TAMU Admin' : 'TAMU',
         debugShowCheckedModeBanner: false,
         theme: buildTamuTheme(),
         // Flutter's own text (date picker, "OK") follows the language switch.
