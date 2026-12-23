@@ -619,6 +619,7 @@ const Map<String, String> kMalay = {
   'Wrong email or password.': 'E-mel atau kata laluan salah.',
   'Too many sign-in attempts. Please wait a few minutes and try again.': 'Terlalu banyak cubaan log masuk. Sila tunggu beberapa minit dan cuba lagi.',
   'This account is suspended. Please contact the TAMU admin.': 'Akaun ini telah digantung. Sila hubungi admin TAMU.',
+  'This account is suspended. Please contact the TAMU admin. Reason: {}': 'Akaun ini telah digantung. Sila hubungi admin TAMU. Sebab: {0}',
   'That email is already registered.': 'E-mel itu sudah didaftarkan.',
   '@tamu.my emails are reserved for TAMU admins. Please use your own email address.': 'E-mel @tamu.my dikhaskan untuk admin TAMU. Sila guna alamat e-mel anda sendiri.',
   'Your current password is incorrect.': 'Kata laluan semasa anda salah.',

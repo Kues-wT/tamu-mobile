@@ -25,6 +25,7 @@ class AdminUser {
   final String? farmName;
   final String? address;
   final String status; // active | suspended
+  final String? suspendedReason;
   final DateTime createdAt;
   final int listings;
   final int orders;
@@ -40,6 +41,7 @@ class AdminUser {
       farmName = j['farm_name'] as String?,
       address = j['address'] as String?,
       status = j['status'] as String,
+      suspendedReason = j['suspended_reason'] as String?,
       createdAt = _serverTime(j['created_at'] as String),
       listings = j['listings'] as int,
       orders = j['orders'] as int;
@@ -350,8 +352,11 @@ class AdminApi {
     ),
   );
 
-  static Future<AdminUser> suspendUser(int id) async =>
-      AdminUser.fromJson(await _post('/users/$id/suspend'));
+  /// The user sees [reason] when they try to sign in.
+  static Future<AdminUser> suspendUser(int id, String reason) async =>
+      AdminUser.fromJson(
+        await _post('/users/$id/suspend', {'reason': reason}),
+      );
 
   static Future<AdminUser> reactivateUser(int id) async =>
       AdminUser.fromJson(await _post('/users/$id/reactivate'));

@@ -36,6 +36,12 @@ void main() {
       );
       expect(tr('Only 3 kg of Tuhau available.'), 'Hanya 3 kg Tuhau tersedia.');
       expect(tr('Pending 3'), 'Menunggu 3');
+      expect(
+        tr('This account is suspended. Please contact the TAMU admin. '
+            'Reason: Fake listings'),
+        'Akaun ini telah digantung. Sila hubungi admin TAMU. '
+        'Sebab: Fake listings',
+      );
       expect(tr('Good evening, Puan Siti'), 'Selamat malam, Puan Siti');
       expect(tr('Pickup · Kebun Jumat'), 'Ambil sendiri · Kebun Jumat');
     });

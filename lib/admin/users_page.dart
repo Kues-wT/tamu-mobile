@@ -81,18 +81,15 @@ class _UsersPageState extends State<UsersPage> {
         '${u.displayName} is active again.',
       );
     }
-    final yes = await confirmAction(
-      context,
-      title: 'Suspend ${u.displayName}?',
-      message:
-          'They will not be able to sign in'
-          '${u.role == 'farmer' ? ' and their listings will be hidden from buyers' : ''}'
-          ' until you reactivate the account. Existing orders stay as they are.',
-      action: 'Suspend',
-      danger: true,
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _SuspendDialog(user: u),
     );
-    if (yes) {
-      _run(() => AdminApi.suspendUser(u.id), '${u.displayName} is suspended.');
+    if (reason != null) {
+      _run(
+        () => AdminApi.suspendUser(u.id, reason),
+        '${u.displayName} is suspended.',
+      );
     }
   }
 
@@ -142,6 +139,8 @@ class _UsersPageState extends State<UsersPage> {
                 ('Email', u.email),
                 ('Role', u.role),
                 ('Status', u.status),
+                if (u.isSuspended)
+                  ('Reason', u.suspendedReason ?? 'No reason recorded'),
                 ('Phone', u.phone ?? '-'),
                 if (u.role == 'farmer') ('Farm', u.farmName ?? '-'),
                 ('Address', u.address ?? '-'),
@@ -304,6 +303,87 @@ class _UsersPageState extends State<UsersPage> {
     onPressed: onTap,
     child: Text(text, style: const TextStyle(fontSize: 14)),
   );
+}
+
+/// Asks why the account is being suspended. Closes with the reason, or with
+/// null when the admin cancels.
+class _SuspendDialog extends StatefulWidget {
+  final AdminUser user;
+  const _SuspendDialog({required this.user});
+
+  @override
+  State<_SuspendDialog> createState() => _SuspendDialogState();
+}
+
+class _SuspendDialogState extends State<_SuspendDialog> {
+  final _form = GlobalKey<FormState>();
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_form.currentState!.validate()) {
+      Navigator.pop(context, _reason.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.user;
+    return AlertDialog(
+      title: Text('Suspend ${u.displayName}?'),
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'They will not be able to sign in'
+                  '${u.role == 'farmer' ? ' and their listings will be hidden from buyers' : ''}'
+                  ' until you reactivate the account. Existing orders stay as they are.',
+                  style: const TextStyle(fontSize: 15),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _reason,
+                  autofocus: true,
+                  maxLength: 300,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason',
+                    helperText: 'The user sees this when they try to sign in.',
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Please give a reason'
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: TamuColors.danger),
+          onPressed: _submit,
+          child: const Text('Suspend'),
+        ),
+      ],
+    );
+  }
 }
 
 /// Add (user == null) or edit a user.
