@@ -10,6 +10,12 @@
             "type": "dart"
         },
         {
+            "name": "tamu_mobile (backend on this laptop)",
+            "request": "launch",
+            "type": "dart",
+            "args": ["--dart-define=TAMU_API=http://127.0.0.1:8000"]
+        },
+        {
             "name": "tamu_mobile (profile mode)",
             "request": "launch",
             "type": "dart",

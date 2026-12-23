@@ -5,14 +5,16 @@ import 'package:http/http.dart' as http;
 
 /// Where the FastAPI backend lives.
 ///
-/// Chrome on the same laptop   -> http://127.0.0.1:8000
-/// Real Android phone on Wi-Fi -> `http://<your-laptop-IP>:8000`
+/// By default the live cloud backend on Render, so a plain build (for
+/// example Android Studio's Build > Flutter > Build APK) works as it is.
+/// To use a backend running on this laptop instead, pass its address:
+/// Chrome on the same laptop   -> --dart-define=TAMU_API=http://127.0.0.1:8000
+/// Real Android phone on Wi-Fi -> `--dart-define=TAMU_API=http://<laptop-IP>:8000`
 ///   (find it with `ipconfig`, look for IPv4 Address, e.g. 192.168.0.12)
-/// Android emulator            -> http://10.0.2.2:8000
-/// Override without editing: flutter run --dart-define=TAMU_API=http://...
+/// Android emulator            -> --dart-define=TAMU_API=http://10.0.2.2:8000
 const String kBaseUrl = String.fromEnvironment(
   'TAMU_API',
-  defaultValue: 'http://10.115.117.118:8000',
+  defaultValue: 'https://tamu-backend.onrender.com',
 );
 
 /// True for the cloud backend (Render), false for the laptop on Wi-Fi.
@@ -208,7 +210,7 @@ class Product {
   /// True when the model is the farmer's own uploaded .glb (unknown size).
   bool get hasOwnScan => modelSource == 'upload';
 
-  /// True when the model was built from the farmer's 4 photos.
+  /// True when the model was built from the farmer's own photos.
   bool get hasPhotoModel => modelSource == 'photo';
 
   bool get isLowStock => stockQuantity > 0 && stockQuantity < 15;
@@ -1238,8 +1240,9 @@ class ApiService {
     throw Exception(_errorMessage(response));
   }
 
-  /// POST /products/{id}/photo-model - FR4 3D view from 4 photos
-  /// (front, right, back, left) at the crop's real height.
+  /// POST /products/{id}/photo-model - FR4 3D view from the front and
+  /// back photos at the crop's real height. (Four photos - front, right,
+  /// back, left - are still accepted by the server for older app versions.)
   static Future<Product> createPhotoModel({
     required int productId,
     required List<List<int>> photos,
@@ -1253,8 +1256,10 @@ class ApiService {
     if (_token != null) {
       req.headers['Authorization'] = 'Bearer $_token';
     }
-    const sides = ['front', 'right', 'back', 'left'];
-    for (var i = 0; i < 4; i++) {
+    final sides = photos.length == 4
+        ? const ['front', 'right', 'back', 'left']
+        : const ['front', 'back'];
+    for (var i = 0; i < sides.length; i++) {
       req.files.add(
         http.MultipartFile.fromBytes(
           sides[i],

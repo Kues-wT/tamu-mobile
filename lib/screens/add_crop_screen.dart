@@ -959,7 +959,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
     final String title;
     final String detail;
     if (draft != null) {
-      title = '4 photos ready';
+      title = '2 photos ready';
       detail =
           'About ${draft.heightCm.round()} cm. The 3D view is made '
           'when you save.';
@@ -967,7 +967,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
       title = 'Your photo 3D view is on';
       detail = 'Buyers see your own crop in AR.';
     } else {
-      title = 'Take 4 photos of your crop';
+      title = 'Take 2 photos of your crop';
       detail = 'Best: buyers see your real crop in AR.';
     }
     final has = draft != null || _hasPhotoModel;
