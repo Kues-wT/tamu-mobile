@@ -6,6 +6,7 @@ import '../api_service.dart';
 import '../screens/login_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../theme.dart';
+import '../widgets/tamu_logo.dart';
 import 'admin_widgets.dart';
 import 'announcements_page.dart';
 import 'dashboard_page.dart';
@@ -154,19 +155,7 @@ class _AdminShellState extends State<AdminShell> {
               padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      color: TamuColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.eco_outlined,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
+                  const TamuLogo(size: 44),
                   const SizedBox(width: 10),
                   const Text(
                     'TAMU',

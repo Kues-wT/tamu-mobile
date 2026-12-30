@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import '../i18n.dart';
 import '../theme.dart';
+import '../widgets/tamu_logo.dart';
 import '../api_service.dart';
 import '../app_target.dart';
 import '../admin/admin_shell.dart';
@@ -84,21 +85,12 @@ class _StartupScreenState extends State<StartupScreen> {
       backgroundColor: TamuColors.darkGreen,
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: TamuColors.primary,
-                    borderRadius: BorderRadius.circular(19),
-                  ),
-                  child: const Icon(Icons.eco_outlined,
-                      size: 34, color: Colors.white),
-                ),
+                const TamuLogo(size: 88),
                 const SizedBox(height: 14),
                 const Text('TAMU',
                     style: TextStyle(

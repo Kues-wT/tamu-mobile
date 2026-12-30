@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../i18n.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
+import 'tamu_logo.dart';
 
 /// Shared pieces for the Figma-style Login and Register screens
 /// (Figma "Auth": light warm page, label above a rounded white field).
@@ -14,15 +15,7 @@ class AuthBrandRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: TamuColors.primary,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(Icons.eco_outlined, size: 20, color: Colors.white),
-        ),
+        const TamuLogo(size: 48),
         const SizedBox(width: 9),
         const Text('TAMU',
             style: TextStyle(
@@ -33,6 +26,7 @@ class AuthBrandRow extends StatelessWidget {
         const SizedBox(width: 8),
         const Expanded(
           child: Text('Tamparuli, Sabah',
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: TamuColors.textSecondary)),
         ),
