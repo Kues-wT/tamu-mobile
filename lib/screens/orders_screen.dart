@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart' hide Text;
+
 import '../i18n.dart';
 import '../widgets/skeleton.dart';
+
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme.dart';
+import '../widgets/choice_pill.dart';
 import '../api_service.dart';
 import '../widgets/crop_photo.dart';
 import '../widgets/farmer_bottom_nav.dart';
@@ -65,14 +68,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
     await _ordersFuture;
   }
 
-  Future<void> _setStatus(Order order, String status, String verb,
-      {String? reason}) async {
+  Future<void> _setStatus(
+    Order order,
+    String status,
+    String verb, {
+    String? reason,
+  }) async {
     setState(() {
       _busyOrderId = order.id;
     });
     try {
       await ApiService.updateOrderStatus(
-          orderId: order.id, status: status, reason: reason);
+        orderId: order.id,
+        status: status,
+        reason: reason,
+      );
       if (!mounted) return;
       setState(() {
         _busyOrderId = null;
@@ -97,8 +107,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
       builder: (ctx) => _CancelDialog(order: order, isFarmer: _isFarmer),
     );
     if (reason == null) return; // kept the order
-    await _setStatus(order, 'cancelled', 'cancelled',
-        reason: reason.isEmpty ? null : reason);
+    await _setStatus(
+      order,
+      'cancelled',
+      'cancelled',
+      reason: reason.isEmpty ? null : reason,
+    );
   }
 
   void _snack(String msg, Color color) {
@@ -162,55 +176,63 @@ class _OrdersScreenState extends State<OrdersScreen> {
             constraints: const BoxConstraints(maxWidth: 430),
             child: SizedBox(
               width: double.infinity,
-              child: Column(
-                children: [
-                  if (_isFarmer) _buildFarmerHeader() else _buildBuyerHeader(),
-                  _buildFilterBar(),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: _refresh,
-                      child: FutureBuilder<List<Order>>(
-                        future: _ordersFuture,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const SkeletonList(
-                                kind: SkeletonKind.order, count: 4);
-                          }
-                          if (snapshot.hasError) {
-                            return _buildError(snapshot.error.toString());
-                          }
-
-                          final all = snapshot.data ?? [];
-                          final orders = _filter == 'all'
-                              ? all
-                              : all.where((o) => o.status == _filter).toList();
-                          if (orders.isEmpty) return _buildEmpty();
-
-                          if (_isFarmer) {
-                            return ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                              itemCount: orders.length,
-                              itemBuilder: (context, i) =>
-                                  _buildFarmerOrderCard(orders[i]),
-                            );
-                          }
-
-                          return ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                            children: [
-                              ...orders.map(_buildBuyerOrderCard),
-                              const SizedBox(height: 4),
-                              _buildOrderStagesCard(),
-                            ],
+              // The title and filters scroll away with the list, so with
+              // large phone text the orders still get most of the screen.
+              child: NestedScrollView(
+                headerSliverBuilder: (context, _) => [
+                  SliverToBoxAdapter(
+                    child: _isFarmer
+                        ? _buildFarmerHeader()
+                        : _buildBuyerHeader(),
+                  ),
+                  SliverToBoxAdapter(child: _buildFilterBar()),
+                ],
+                body: Builder(
+                  builder: (context) => RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: FutureBuilder<List<Order>>(
+                      future: _ordersFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const SkeletonList(
+                            kind: SkeletonKind.order,
+                            count: 4,
                           );
-                        },
-                      ),
+                        }
+                        if (snapshot.hasError) {
+                          return _buildError(snapshot.error.toString());
+                        }
+
+                        final all = snapshot.data ?? [];
+                        final orders = _filter == 'all'
+                            ? all
+                            : all.where((o) => o.status == _filter).toList();
+                        if (orders.isEmpty) return _buildEmpty();
+
+                        if (_isFarmer) {
+                          return ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            itemCount: orders.length,
+                            itemBuilder: (context, i) =>
+                                _buildFarmerOrderCard(orders[i]),
+                          );
+                        }
+
+                        return ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                          children: [
+                            ...orders.map(_buildBuyerOrderCard),
+                            const SizedBox(height: 4),
+                            _buildOrderStagesCard(),
+                          ],
+                        );
+                      },
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -296,7 +318,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     Text(
                       '$pending need attention',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: TamuColors.textSecondary,
                       ),
                     ),
@@ -344,7 +366,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 Text(
                   'Track the crops you ordered',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: TamuColors.textSecondary,
                   ),
                 ),
@@ -372,7 +394,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// Figma ".order-card", plus the pickup/delivery and demo payment
   /// chosen at checkout.
   Widget _buildBuyerOrderCard(Order order) {
-    const muted = TextStyle(fontSize: 11, color: TamuColors.textSecondary);
+    const muted = TextStyle(fontSize: 14, color: TamuColors.textSecondary);
     // Buyers may cancel only before the farmer confirms (backend enforces it).
     final canCancel = order.status == 'pending';
 
@@ -443,7 +465,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       Text(
                         '${order.fulfilmentLabel} · ${order.handoverPlace}',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -453,18 +475,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         TextButton.icon(
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                                builder: (_) => ReceiptScreen(order: order)),
+                              builder: (_) => ReceiptScreen(order: order),
+                            ),
                           ),
                           style: TextButton.styleFrom(
                             padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 40),
+                            minimumSize: const Size(0, 48),
                             textStyle: GoogleFonts.poppins(
-                              fontSize: 13,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          icon: const Icon(Icons.receipt_long_outlined,
-                              size: 18),
+                          icon: const Icon(
+                            Icons.receipt_long_outlined,
+                            size: 18,
+                          ),
                           label: const Text('View receipt'),
                         ),
                     ],
@@ -484,7 +509,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   _refresh();
                 },
                 style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
+                  minimumSize: const Size.fromHeight(52),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -515,7 +540,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         'Confirmed. The farmer is preparing your order. '
                         'To change it, contact the farmer.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.4,
                           color: TamuColors.forestDark,
                         ),
@@ -534,14 +559,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
               OutlinedButton(
                 onPressed: () => _confirmCancel(order),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
+                  minimumSize: const Size.fromHeight(52),
                   foregroundColor: TamuColors.danger,
                   side: const BorderSide(color: TamuColors.line),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   textStyle: GoogleFonts.poppins(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -583,7 +608,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 6,
             children: [
               _statusBadge('pending'),
               arrow,
@@ -595,7 +622,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           const SizedBox(height: 8),
           const Text(
             'Orders may also be marked Cancelled.',
-            style: TextStyle(fontSize: 11, color: TamuColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: TamuColors.textSecondary),
           ),
         ],
       ),
@@ -606,7 +633,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return SafeArea(
       top: false,
       child: Container(
-        height: 58,
+        height: kNavBarHeight,
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: TamuColors.border)),
@@ -644,36 +671,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
     VoidCallback onTap,
   ) {
     return Expanded(
-      child: InkWell(
+      child: NavBarItem(
+        icon: icon,
+        label: label,
+        selected: selected,
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Container(
-              width: 22,
-              height: 2,
-              decoration: BoxDecoration(
-                color: selected ? TamuColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 5),
-            Icon(
-              icon,
-              size: 19,
-              color: selected ? TamuColors.primary : TamuColors.textSecondary,
-            ),
-            const SizedBox(height: 1),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? TamuColors.primary : TamuColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -696,56 +698,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return Container(
           color: TamuColors.warm,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-          child: SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: filters.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 7),
-              itemBuilder: (context, i) {
-                final status = filters[i];
-                return _buildFilterChip(
+          // Wrap, so every filter is visible without sideways scrolling.
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final status in filters)
+                _buildFilterChip(
                   labelFor(status),
                   _filter == status,
                   () => setState(() => _filter = status),
-                );
-              },
-            ),
+                ),
+            ],
           ),
         );
       },
     );
   }
 
-  /// Figma ".chips" style: dark pill when selected, white outline otherwise.
   Widget _buildFilterChip(String label, bool selected, VoidCallback onTap) {
-    return Center(
-      child: Material(
-        color: selected ? TamuColors.darkGreen : Colors.white,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? TamuColors.darkGreen : TamuColors.line,
-          ),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : TamuColors.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return ChoicePill(label: label, selected: selected, onTap: onTap);
   }
 
   /// Figma ".manage-order" card.
@@ -779,7 +751,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       Text(
                         'ORDER #TAMU-${order.id.toString().padLeft(4, '0')}',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 14,
                           letterSpacing: 0.4,
                           color: TamuColors.textSecondary,
                         ),
@@ -807,6 +779,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 border: Border(bottom: BorderSide(color: TamuColors.line)),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // FR2 crop photo, or a placeholder for older listings.
                   CropPhoto(
@@ -823,7 +796,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Text(
                           order.productName ?? 'Crop order',
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -831,7 +804,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Text(
                           '$quantity × RM ${unitPrice.toStringAsFixed(2)}',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: TamuColors.textSecondary,
                           ),
                         ),
@@ -839,19 +812,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Text(
                           'Buyer: ${order.buyerName}',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             color: TamuColors.textSecondary,
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        // Under the name rather than beside it, so it never
+                        // squeezes the crop name with large text.
+                        Text(
+                          'Total RM ${order.totalPrice.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: TamuColors.darkGreen,
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                  Text(
-                    'RM ${order.totalPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: TamuColors.darkGreen,
                     ),
                   ),
                 ],
@@ -886,7 +862,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Text(
                           order.handoverPlace,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: TamuColors.textSecondary,
                           ),
                         ),
@@ -894,7 +870,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Text(
                           order.paymentLabel,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             color: TamuColors.textSecondary,
                           ),
                         ),
@@ -903,9 +879,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             onPressed: () => _openDeliveryPin(order),
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
-                              minimumSize: const Size(0, 40),
+                              minimumSize: const Size(0, 48),
                               textStyle: GoogleFonts.poppins(
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -956,15 +932,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(who,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: TamuColors.danger)),
+                Text(
+                  who,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: TamuColors.danger,
+                  ),
+                ),
                 if (order.cancelReason != null)
-                  Text(order.cancelReason!,
-                      style: const TextStyle(
-                          fontSize: 13, color: TamuColors.textPrimary)),
+                  Text(
+                    order.cancelReason!,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: TamuColors.textPrimary,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -989,7 +972,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         const Text(
           "Waiting for the buyer's online payment. You can confirm the "
           'order once it is paid.',
-          style: TextStyle(fontSize: 12, color: TamuColors.amber),
+          style: TextStyle(fontSize: 14, color: TamuColors.amberDark),
         ),
       ];
     }
@@ -1013,15 +996,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
             ),
             const SizedBox(width: 7),
-            SizedBox(
-              width: 96,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 96),
               child: OutlinedButton(
                 onPressed: () => _confirmCancel(order),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  // The theme's default side padding is too wide for a
-                  // 96px button and made "Cancel" wrap onto two lines.
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(96, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   foregroundColor: TamuColors.primary,
                   side: const BorderSide(color: TamuColors.line),
                   shape: shape,
@@ -1035,7 +1016,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         const SizedBox(height: 6),
         const Text(
           'Stock is deducted when you confirm the order.',
-          style: TextStyle(fontSize: 11, color: TamuColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: TamuColors.textSecondary),
         ),
       ];
     }
@@ -1058,12 +1039,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
             const SizedBox(width: 7),
             // Only the farmer can cancel once confirmed; stock is returned.
-            SizedBox(
-              width: 96,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 96),
               child: OutlinedButton(
                 onPressed: () => _confirmCancel(order),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+                  minimumSize: const Size(96, 52),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   foregroundColor: TamuColors.danger,
                   side: const BorderSide(color: TamuColors.line),
@@ -1091,7 +1072,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               SizedBox(width: 8),
               Text(
                 'Order completed.',
-                style: TextStyle(fontSize: 12, color: TamuColors.primary),
+                style: TextStyle(fontSize: 14, color: TamuColors.primary),
               ),
             ],
           ),
@@ -1105,7 +1086,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// grey = cancelled.
   Widget _statusBadge(String status) {
     final (Color bg, Color fg, String label) = switch (status) {
-      'pending' => (TamuColors.amberBg, TamuColors.amber, 'Pending'),
+      'pending' => (TamuColors.amberBg, TamuColors.amberDark, 'Pending'),
       'confirmed' => (
         TamuColors.lightGreen,
         TamuColors.forestDark,
@@ -1126,7 +1107,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: fg),
       ),
     );
   }
@@ -1261,7 +1242,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         Text(
           msg.replaceFirst('Exception: ', ''),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: TamuColors.danger),
+          style: const TextStyle(fontSize: 14, color: TamuColors.danger),
         ),
         const SizedBox(height: 16),
         ElevatedButton(onPressed: _refresh, child: const Text('Try Again')),
@@ -1269,7 +1250,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 }
-
 
 /// Confirms a cancellation and collects the reason. Pops the reason
 /// (empty when a buyer gives none), or null to keep the order.
@@ -1332,7 +1312,7 @@ class _CancelDialogState extends State<_CancelDialog> {
                 children: [
                   for (final r in _farmerReasons)
                     ActionChip(
-                      label: Text(r, style: const TextStyle(fontSize: 13)),
+                      label: Text(r, style: const TextStyle(fontSize: 14)),
                       onPressed: () => setState(() {
                         _reason.text = tr(r);
                         _error = null;
@@ -1348,9 +1328,11 @@ class _CancelDialogState extends State<_CancelDialog> {
               maxLines: 2,
               onChanged: (_) => setState(() => _error = null),
               decoration: InputDecoration(
-                labelText: tr(widget.isFarmer
-                    ? 'Reason for the buyer'
-                    : 'Reason (optional)'),
+                labelText: tr(
+                  widget.isFarmer
+                      ? 'Reason for the buyer'
+                      : 'Reason (optional)',
+                ),
                 errorText: tr(_error),
               ),
             ),

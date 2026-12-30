@@ -315,7 +315,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Buyers see this point as your public selling / pickup '
                     'location.',
                     style: TextStyle(
-                        fontSize: 12, color: TamuColors.textSecondary),
+                        fontSize: 14, color: TamuColors.textSecondary),
                   ),
                 ],
               ],
@@ -462,7 +462,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 8),
                     Text(error!,
                         style: const TextStyle(
-                            fontSize: 13, color: TamuColors.danger)),
+                            fontSize: 14, color: TamuColors.danger)),
                   ],
                 ],
               ),
@@ -556,7 +556,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 2),
                     Text(user.isFarmer ? 'Farmer account' : 'Buyer account',
                         style: const TextStyle(
-                            fontSize: 12, color: TamuColors.textSecondary)),
+                            fontSize: 14, color: TamuColors.textSecondary)),
                   ],
                 ),
               ),
@@ -586,7 +586,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         icon: const Icon(Icons.delete_outline, size: 18),
                         label: const Text('Delete account',
-                            style: TextStyle(fontSize: 13)),
+                            style: TextStyle(fontSize: 14)),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -644,7 +644,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             child: const Text('SAMPLE DATA',
                 style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 14,
                     letterSpacing: 1,
                     fontWeight: FontWeight.bold,
                     color: TamuColors.textSecondary)),
@@ -694,37 +694,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _languageRow() {
     return ValueListenableBuilder<bool>(
       valueListenable: AppLanguage.malay,
-      builder: (context, malay, _) => InkWell(
-        onTap: () => AppLanguage.setMalay(!malay),
-        borderRadius: BorderRadius.circular(15),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-          child: Row(
-            children: [
-              const SizedBox(
-                width: 28,
-                child:
-                    Icon(Icons.translate, color: TamuColors.primary, size: 20),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Bahasa Melayu',
-                        style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 2),
-                    Text('Show the app in Malay',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12, color: TamuColors.textSecondary)),
-                  ],
+      // One switch for screen readers: "Bahasa Melayu, Show the app in
+      // Malay, switch, on/off", instead of a nameless switch.
+      builder: (context, malay, _) => MergeSemantics(
+        child: InkWell(
+          onTap: () => AppLanguage.setMalay(!malay),
+          borderRadius: BorderRadius.circular(15),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 28,
+                  child: Icon(Icons.translate,
+                      color: TamuColors.primary, size: 22),
                 ),
-              ),
-              Switch(value: malay, onChanged: AppLanguage.setMalay),
-            ],
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Bahasa Melayu',
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
+                      SizedBox(height: 2),
+                      Text('Show the app in Malay',
+                          style: TextStyle(
+                              fontSize: 14,
+                              color: TamuColors.textSecondary)),
+                    ],
+                  ),
+                ),
+                Switch(value: malay, onChanged: AppLanguage.setMalay),
+              ],
+            ),
           ),
         ),
       ),
@@ -809,7 +812,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Your average and rating count will appear after a buyer '
                   'rates a completed order.',
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 14,
                       height: 1.45,
                       color: TamuColors.textSecondary),
                 ),
@@ -848,10 +851,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 12, color: TamuColors.textSecondary)),
+                          fontSize: 14, color: TamuColors.textSecondary)),
                 ],
               ),
             ),
@@ -882,14 +883,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Text('Your role is fixed',
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: TamuColors.textSecondary)),
                 SizedBox(height: 3),
                 Text(
                   'A regular user cannot change roles or access another account.',
                   style: TextStyle(
-                      fontSize: 11, color: TamuColors.textSecondary),
+                      fontSize: 14, color: TamuColors.textSecondary),
                 ),
               ],
             ),
@@ -907,7 +908,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onTap: _logout,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          height: 54,
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: TamuColors.border),
@@ -915,13 +917,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.logout, size: 19, color: TamuColors.primary),
+              Icon(Icons.logout, size: 22, color: TamuColors.primary),
               SizedBox(width: 8),
-              Text('Sign out',
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: TamuColors.primary)),
+              Flexible(
+                child: Text('Sign out',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: TamuColors.primary)),
+              ),
             ],
           ),
         ),
@@ -939,7 +943,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return SafeArea(
       top: false,
       child: Container(
-        height: 58,
+        height: kNavBarHeight,
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: TamuColors.border)),
@@ -969,33 +973,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buyerNavItem(
       IconData icon, String label, bool selected, VoidCallback onTap) {
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Container(
-              width: 22,
-              height: 2,
-              decoration: BoxDecoration(
-                color: selected ? TamuColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 5),
-            Icon(icon,
-                size: 19,
-                color: selected ? TamuColors.primary : TamuColors.textSecondary),
-            const SizedBox(height: 1),
-            Text(label,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? TamuColors.primary : TamuColors.textSecondary,
-                )),
-          ],
-        ),
-      ),
+      child: NavBarItem(
+          icon: icon, label: label, selected: selected, onTap: onTap),
     );
   }
 }

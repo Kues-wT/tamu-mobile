@@ -2,6 +2,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../i18n.dart';
 import '../widgets/skeleton.dart';
 import '../theme.dart';
+import '../widgets/choice_pill.dart';
+import '../widgets/farmer_bottom_nav.dart';
 import '../api_service.dart';
 import '../widgets/crop_photo.dart';
 import '../widgets/badge_ticker.dart';
@@ -144,81 +146,25 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                               kind: SkeletonKind.product, count: 4);
                         }
                         if (snapshot.hasError) {
-                          return _buildError(snapshot.error.toString());
+                          return _buildError();
                         }
                         final products = _filter(snapshot.data ?? []);
-                        return ListView(
+                        return ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.zero,
-                          children: [
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.fromLTRB(16, 15, 16, 8),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(20),
-                                ),
+                          padding: const EdgeInsets.only(bottom: 16),
+                          itemCount: 1 + (products.isEmpty ? 1 : products.length),
+                          itemBuilder: (context, index) {
+                            if (index == 0) return _buildBrowseHeader();
+                            if (products.isEmpty) return _buildNoResults();
+                            final product = products[index - 1];
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: _ProductCard(
+                                product: product,
+                                onTap: () => _openProduct(product),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Expanded(
-                                        child: Text('Browse crops',
-                                            style: TextStyle(
-                                                fontSize: 17,
-                                                fontWeight: FontWeight.w600)),
-                                      ),
-                                      _sampleDataBadge(),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Illustrative listings near Tamparuli',
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: TamuColors.textSecondary),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  _buildCategoryChips(),
-                                  const SizedBox(height: 10),
-                                  _buildExploreFarmsCard(),
-                                ],
-                              ),
-                            ),
-                            if (products.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 30),
-                                child: Center(
-                                  child: Text(
-                                    'No produce found. Try another search or category.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color: TamuColors.textSecondary),
-                                  ),
-                                ),
-                              )
-                            else
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                                child: Column(
-                                  children: products
-                                      .map((product) => Padding(
-                                            padding: const EdgeInsets.only(
-                                                bottom: 9),
-                                            child: _ProductCard(
-                                              product: product,
-                                              onTap: () => _openProduct(product),
-                                            ),
-                                          ))
-                                      .toList(),
-                                ),
-                              ),
-                          ],
+                            );
+                          },
                         );
                       },
                     ),
@@ -234,51 +180,99 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
   }
 
 
+  /// White panel above the crops: title, categories and the farm map link.
+  Widget _buildBrowseHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Browse crops',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          const Text(
+            'Crops for sale near Tamparuli',
+            style: TextStyle(fontSize: 14, color: TamuColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          _buildCategoryChips(),
+          const SizedBox(height: 10),
+          _buildExploreFarmsCard(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoResults() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 30),
+      child: Text(
+        'No produce found. Try another search or category.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 16, color: TamuColors.textSecondary),
+      ),
+    );
+  }
+
   /// Figma-style notification button with an unread badge.
   Widget _buildHeaderIcons() {
     return FutureBuilder<Badges>(
       future: _badgesFuture,
       builder: (context, snap) {
         final unread = snap.data?.unreadNotifications ?? 0;
-        return InkWell(
+        return Semantics(
+          button: true,
+          label: '${tr('Notifications')}${unread > 0 ? ' ($unread)' : ''}',
+          excludeSemantics: true,
           onTap: _openNotifications,
-          borderRadius: BorderRadius.circular(28),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white24),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Icon(Icons.notifications_none,
-                    color: Colors.white, size: 23),
-                if (unread > 0)
-                  Positioned(
-                    right: 1,
-                    top: 0,
-                    child: Container(
-                      constraints:
-                          const BoxConstraints(minWidth: 16, minHeight: 16),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: TamuColors.warning,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Text(
-                        unread > 9 ? '9+' : '$unread',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: TamuColors.darkGreen),
+          child: InkWell(
+            onTap: _openNotifications,
+            borderRadius: BorderRadius.circular(28),
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(Icons.notifications_none,
+                      color: Colors.white, size: 28),
+                  if (unread > 0)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        constraints:
+                            const BoxConstraints(minWidth: 22, minHeight: 22),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: TamuColors.warning,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Text(
+                          unread > 9 ? '9+' : '$unread',
+                          textAlign: TextAlign.center,
+                          // The circle has a fixed size, so its number does too.
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.5,
+                              fontWeight: FontWeight.bold,
+                              color: TamuColors.darkGreen),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -326,8 +320,8 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                     const Text(
                       'TAMU TAMPARULI AREA',
                       style: TextStyle(
-                        fontSize: 10,
-                        letterSpacing: 1.1,
+                        fontSize: 14,
+                        letterSpacing: 0.4,
                         fontWeight: FontWeight.bold,
                         color: TamuColors.secondary,
                       ),
@@ -350,8 +344,8 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
           ),
           const SizedBox(height: 14),
           Container(
-            height: 48,
-            padding: const EdgeInsets.only(left: 12, right: 5),
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.only(left: 12, right: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(13),
@@ -363,20 +357,24 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 Expanded(
                   child: TextField(
                     onChanged: (value) => setState(() => _search = value),
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 16),
                     decoration: InputDecoration(
                       hintText: tr('Search Pak Choy, Tuhau...'),
+                      hintStyle: const TextStyle(
+                          fontSize: 16, color: TamuColors.textSecondary),
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       filled: false,
                       isDense: true,
-                      contentPadding: EdgeInsets.zero,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                   ),
                 ),
                 TextButton(
                   onPressed: _openFilterSheet,
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(52, 38),
+                    minimumSize: const Size(52, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     backgroundColor: TamuColors.lightGreen,
                     foregroundColor: TamuColors.primary,
@@ -385,7 +383,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                     ),
                   ),
                   child: const Text('Filter',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -458,55 +456,30 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     }
   }
 
+  /// Categories wrap onto a second line instead of hiding off screen.
   Widget _buildCategoryChips() {
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: _categories.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 7),
-        itemBuilder: (context, index) {
-          final category = _categories[index];
-          final selected = _category == category;
-          final label = switch (category) {
-            'All' => 'All',
-            'vegetable' => 'Vegetables',
-            'fruit' => 'Fruits',
-            'rice' => 'Rice',
-            _ => category,
-          };
-          return ChoiceChip(
-            label: Text(label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : TamuColors.textPrimary,
-                )),
-            selected: selected,
-            showCheckmark: false,
-            selectedColor: TamuColors.darkGreen,
-            backgroundColor: Colors.white,
-            side: BorderSide(color: selected ? TamuColors.darkGreen : TamuColors.border),
-            onSelected: (_) => setState(() => _category = category),
-          );
-        },
-      ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final category in _categories) _buildCategoryChip(category),
+      ],
     );
   }
 
-  Widget _sampleDataBadge() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        border: Border.all(color: TamuColors.secondary),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: const Text('SAMPLE DATA',
-          style: TextStyle(
-              fontSize: 8,
-              letterSpacing: 0.7,
-              fontWeight: FontWeight.bold,
-              color: TamuColors.darkGreen)),
+  Widget _buildCategoryChip(String category) {
+    final selected = _category == category;
+    final label = switch (category) {
+      'All' => 'All',
+      'vegetable' => 'Vegetables',
+      'fruit' => 'Fruits',
+      'rice' => 'Rice',
+      _ => category,
+    };
+    return ChoicePill(
+      label: label,
+      selected: selected,
+      onTap: () => setState(() => _category = category),
     );
   }
 
@@ -522,7 +495,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.map_outlined, color: TamuColors.primary, size: 20),
+            const Icon(Icons.map_outlined, color: TamuColors.primary, size: 28),
             const SizedBox(width: 10),
             const Expanded(
               child: Column(
@@ -530,13 +503,13 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 children: [
                   Text('Explore nearby farms',
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: TamuColors.primary)),
+                          color: TamuColors.forestDark)),
                   SizedBox(height: 2),
                   Text('View public pickup points near Tamparuli',
                       style: TextStyle(
-                          fontSize: 10, color: TamuColors.textSecondary)),
+                          fontSize: 14, color: TamuColors.textSecondary)),
                 ],
               ),
             ),
@@ -551,7 +524,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     return SafeArea(
       top: false,
       child: Container(
-        height: 58,
+        height: kNavBarHeight,
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: TamuColors.border)),
@@ -571,36 +544,12 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
   Widget _buyerNavItem(
       IconData icon, String label, bool selected, VoidCallback onTap) {
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Container(
-              width: 22,
-              height: 2,
-              decoration: BoxDecoration(
-                color: selected ? TamuColors.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 5),
-            Icon(icon, size: 19,
-                color: selected ? TamuColors.primary : TamuColors.textSecondary),
-            const SizedBox(height: 1),
-            Text(label,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? TamuColors.primary : TamuColors.textSecondary,
-                )),
-          ],
-        ),
-      ),
+      child: NavBarItem(
+          icon: icon, label: label, selected: selected, onTap: onTap),
     );
   }
 
-  Widget _buildError(String msg) {
+  Widget _buildError() {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -608,24 +557,17 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
         const Icon(Icons.wifi_off, size: 56, color: TamuColors.textSecondary),
         const SizedBox(height: 12),
         const Text(
-          'Cannot reach the backend',
+          'Cannot load the crops',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         const Text(
-          'Make sure uvicorn is running in your other terminal:\n'
-          'uvicorn main:app --reload',
+          'Check your internet connection and try again.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: TamuColors.textSecondary),
+          style: TextStyle(fontSize: 16, color: TamuColors.textSecondary),
         ),
-        const SizedBox(height: 16),
-        Text(
-          msg.replaceFirst('Exception: ', ''),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: TamuColors.danger),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         ElevatedButton(onPressed: _refresh, child: const Text('Try Again')),
       ],
     );
@@ -669,15 +611,16 @@ class _ProductCard extends StatelessWidget {
             border: Border.all(color: TamuColors.border),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
                 children: [
                   CropPhoto(
                     photoUrl: product.photoUrl,
                     category: product.category,
-                    width: 82,
-                    height: 82,
-                    emojiSize: 37,
+                    width: 96,
+                    height: 96,
+                    emojiSize: 44,
                   ),
                   if (product.hasArModel)
                     Positioned(
@@ -685,90 +628,93 @@ class _ProductCard extends StatelessWidget {
                       top: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 2),
+                            horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(7),
                         ),
                         child: const Text('3D / AR',
+                            // Stays inside the photo at any phone text size.
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
-                                fontSize: 8,
+                                fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: TamuColors.darkGreen)),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
+                    Text(
+                      product.name,
+                      style: const TextStyle(
+                          fontSize: 17,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: TamuColors.textPrimary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'RM ${product.pricePerUnit.toStringAsFixed(2)} / ${product.unit}',
+                      style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: TamuColors.primary),
+                    ),
+                    const SizedBox(height: 4),
+                    // Status and stock share a line when both fit.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: TamuColors.textPrimary),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 3),
+                              horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: isAvailable
                                 ? TamuColors.lightGreen
-                                : const Color(0xFFFFF4DE),
+                                : TamuColors.amberBg,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             _availabilityLabel,
                             style: TextStyle(
-                              fontSize: 8,
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: isAvailable
-                                  ? TamuColors.primary
-                                  : TamuColors.warning,
+                                  ? TamuColors.forestDark
+                                  : TamuColors.amberDark,
                             ),
                           ),
+                        ),
+                        Text(
+                          '${formatUnitQuantity(product.stockQuantity, product.unit)} available',
+                          style: const TextStyle(
+                              fontSize: 14, color: TamuColors.textSecondary),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'RM ${product.pricePerUnit.toStringAsFixed(2)} / ${product.unit}',
-                      style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: TamuColors.primary),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${formatUnitQuantity(product.stockQuantity, product.unit)} available',
-                      style: const TextStyle(
-                          fontSize: 11, color: TamuColors.textSecondary),
-                    ),
-                    const SizedBox(height: 4),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on_outlined,
-                            size: 12, color: TamuColors.textSecondary),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(Icons.location_on_outlined,
+                              size: 18, color: TamuColors.textSecondary),
+                        ),
                         const SizedBox(width: 2),
                         Expanded(
                           child: Text(
                             '${product.farmName ?? product.farmerName}'
-                            '${product.distanceKm == null ? '' : ' - ${product.distanceKm!.toStringAsFixed(1)} km'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            '${product.distanceKm == null ? '' : ' -\u00A0${product.distanceKm!.toStringAsFixed(1)}\u00A0km'}',
                             style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 14,
                                 color: TamuColors.textSecondary),
                           ),
                         ),
@@ -777,8 +723,6 @@ class _ProductCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 3),
-              const Icon(Icons.chevron_right, color: TamuColors.textSecondary),
             ],
           ),
         ),

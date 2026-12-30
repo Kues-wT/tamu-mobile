@@ -232,8 +232,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
               children: [
                 Text(_dateLabel,
                     style: const TextStyle(
-                        fontSize: 10,
-                        letterSpacing: 1,
+                        fontSize: 14,
+                        letterSpacing: 0.5,
                         fontWeight: FontWeight.bold,
                         color: TamuColors.secondary)),
                 const SizedBox(height: 8),
@@ -249,7 +249,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, color: Color(0xFFA5D6A7))),
+                        fontSize: 15, color: Color(0xFFA5D6A7))),
               ],
             ),
           ),
@@ -265,42 +265,51 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
       future: _badgesFuture,
       builder: (context, snapshot) {
         final count = snapshot.data?.unreadNotifications ?? 0;
-        return InkWell(
+        return Semantics(
+          button: true,
+          label: '${tr('Notifications')}${count > 0 ? ' ($count)' : ''}',
+          excludeSemantics: true,
           onTap: _openNotifications,
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Icon(Icons.notifications_none,
-                    color: TamuColors.darkGreen, size: 23),
-                if (count > 0)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      constraints:
-                          const BoxConstraints(minWidth: 17, minHeight: 17),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: TamuColors.warning,
-                        borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: _openNotifications,
+            borderRadius: BorderRadius.circular(28),
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(Icons.notifications_none,
+                      color: TamuColors.darkGreen, size: 28),
+                  if (count > 0)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        constraints:
+                            const BoxConstraints(minWidth: 22, minHeight: 22),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: TamuColors.warning,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Text(count > 9 ? '9+' : '$count',
+                            textAlign: TextAlign.center,
+                            // The circle has a fixed size, so the number too.
+                            textScaler: TextScaler.noScaling,
+                            style: const TextStyle(
+                                fontSize: 14,
+                                height: 1.5,
+                                fontWeight: FontWeight.bold,
+                                color: TamuColors.darkGreen)),
                       ),
-                      child: Text(count > 9 ? '9+' : '$count',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: TamuColors.darkGreen)),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -311,7 +320,10 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   Widget _buildSampleDataLabel() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -322,14 +334,13 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
             ),
             child: const Text('SAMPLE DATA',
                 style: TextStyle(
-                    fontSize: 9,
-                    letterSpacing: 1,
+                    fontSize: 14,
+                    letterSpacing: 0.3,
                     fontWeight: FontWeight.bold,
                     color: TamuColors.textSecondary)),
           ),
-          const SizedBox(width: 8),
           const Text('Illustrative business data',
-              style: TextStyle(fontSize: 10, color: TamuColors.textSecondary)),
+              style: TextStyle(fontSize: 14, color: TamuColors.textSecondary)),
         ],
       ),
     );
@@ -385,32 +396,40 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              // Wrap: the report button moves below the title when the
+              // phone's text is enlarged, instead of squeezing it.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
                 children: [
-                  const Expanded(
-                    child: Text('Sales this month',
-                        style: TextStyle(fontSize: 12, color: Colors.white)),
-                  ),
+                  const Text('Sales this month',
+                      style: TextStyle(fontSize: 16, color: Colors.white)),
                   TextButton(
                     onPressed: _openReport,
                     style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      backgroundColor: Colors.white.withValues(alpha: 0.15),
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      backgroundColor: TamuColors.forestDark,
                       foregroundColor: Colors.white,
                     ),
                     child: const Text('View report  ›',
-                        style: TextStyle(fontSize: 11)),
+                        style: TextStyle(fontSize: 15)),
                   ),
                 ],
               ),
-              Text('RM ${report.thisMonthRevenue.toStringAsFixed(2)}',
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child:               Text('RM ${report.thisMonthRevenue.toStringAsFixed(2)}',
                   style: const TextStyle(
-                      fontSize: 27,
+                      fontSize: 28,
                       fontWeight: FontWeight.bold,
                       color: Colors.white)),
+              ),
               Text('${report.thisMonthOrders} completed orders',
-                  style: const TextStyle(fontSize: 13, color: Colors.white)),
+                  style: const TextStyle(fontSize: 15, color: Colors.white)),
               const SizedBox(height: 6),
               SizedBox(
                 height: 34,
@@ -479,7 +498,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                 icon: Icons.receipt_long_outlined,
                 count: badges.pendingOrders,
                 label: 'Pending orders',
-                color: TamuColors.warning,
+                // Darker than the warning yellow, so the number is readable.
+                color: TamuColors.amberDark,
                 onTap: _openOrders,
               ),
             ),
@@ -513,7 +533,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          height: 78,
+          constraints: const BoxConstraints(minHeight: 88),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -521,30 +541,30 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 27,
-                    height: 27,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(icon, size: 16, color: color),
+                    child: Icon(icon, size: 22, color: color),
                   ),
                   const Spacer(),
                   Text('$count',
                       style: TextStyle(
-                          fontSize: 21,
+                          fontSize: 24,
                           fontWeight: FontWeight.bold,
                           color: color)),
                 ],
               ),
+              const SizedBox(height: 8),
               Text(label,
                   style: const TextStyle(
-                      fontSize: 11, color: TamuColors.textSecondary)),
+                      fontSize: 14, color: TamuColors.textSecondary)),
             ],
           ),
         ),
@@ -560,34 +580,46 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
         Text(subtitle,
-            style: const TextStyle(fontSize: 11, color: TamuColors.textSecondary)),
+            style: const TextStyle(fontSize: 14, color: TamuColors.textSecondary)),
       ],
     );
   }
 
   Widget _buildQuickActions() {
-    return Row(
-      children: [
-        Expanded(
-          child: _quickAction(
-              Icons.add, 'Add crop', _openAddCrop, TamuColors.primary),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _quickAction(
-              Icons.eco_outlined, 'My listings', _openListings, TamuColors.primary),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _quickAction(Icons.receipt_long_outlined, 'Manage orders',
-              _openOrders, TamuColors.primary),
-        ),
-      ],
+    final actions = [
+      _quickAction(Icons.add, 'Add crop', _openAddCrop),
+      _quickAction(Icons.eco_outlined, 'My listings', _openListings),
+      _quickAction(
+          Icons.receipt_long_outlined, 'Manage orders', _openOrders),
+    ];
+    // With enlarged phone text three side by side get too narrow, so they
+    // are stacked as full-width buttons instead.
+    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+      return Column(
+        children: [
+          for (final action in actions)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(width: double.infinity, child: action),
+            ),
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: actions[0]),
+          const SizedBox(width: 8),
+          Expanded(child: actions[1]),
+          const SizedBox(width: 8),
+          Expanded(child: actions[2]),
+        ],
+      ),
     );
   }
 
-  Widget _quickAction(
-      IconData icon, String label, VoidCallback onTap, Color color) {
+  Widget _quickAction(IconData icon, String label, VoidCallback onTap) {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -595,7 +627,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          height: 66,
+          constraints: const BoxConstraints(minHeight: 80),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: TamuColors.border),
@@ -603,12 +636,12 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: color),
+              Icon(icon, size: 28, color: TamuColors.primary),
               const SizedBox(height: 4),
               Text(label,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                      fontSize: 10, fontWeight: FontWeight.w600)),
+                      fontSize: 14, fontWeight: FontWeight.w600)),
             ],
           ),
         ),
@@ -617,12 +650,12 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   }
 
   Widget _buildNeedsAttentionHeading() {
-    return Row(
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Expanded(
-          child: Text('Needs your attention',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        ),
+        const Text('Needs your attention',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
         TextButton(
           onPressed: _openOrders,
           child: const Text('View all'),
@@ -660,49 +693,52 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                 border: Border.all(color: TamuColors.border),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3E0),
+                      color: TamuColors.amberBg,
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: const Icon(Icons.receipt_long_outlined,
-                        size: 18, color: TamuColors.warning),
+                        size: 24, color: TamuColors.amberDark),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w600)),
+                                fontSize: 16, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
                         Text(
                           '${formatUnitQuantity(order.quantity, order.unit)} · '
                           'RM ${order.totalPrice.toStringAsFixed(2)}',
                           style: const TextStyle(
-                              fontSize: 10, color: TamuColors.textSecondary),
+                              fontSize: 14, color: TamuColors.textSecondary),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: TamuColors.amberBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text('Pending',
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: TamuColors.amberDark)),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3E0),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text('Pending',
-                        style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: TamuColors.warning)),
-                  ),
+                  const Icon(Icons.chevron_right,
+                      color: TamuColors.textSecondary),
                 ],
               ),
             ),
@@ -722,7 +758,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         border: Border.all(color: TamuColors.border),
       ),
       child: Text(text,
-          style: const TextStyle(fontSize: 12, color: TamuColors.textSecondary)),
+          style: const TextStyle(fontSize: 15, color: TamuColors.textSecondary)),
     );
   }
 }

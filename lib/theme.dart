@@ -24,6 +24,7 @@ class TamuColors {
   static const line = Color(0xFFDFE4DD); // Card borders
   static const paleBorder = Color(0xFFB8D7BA);
   static const amber = Color(0xFFAD6200); // Pending text
+  static const amberDark = Color(0xFF8A4F00); // Small text on amberBg
   static const amberBg = Color(0xFFFFF3DD);
   static const greyBadgeBg = Color(0xFFECEEEB);
   static const greyBadgeText = Color(0xFF666666);

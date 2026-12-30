@@ -41,7 +41,7 @@ class FarmerBottomNav extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        height: 60,
+        height: kNavBarHeight,
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: TamuColors.border)),
@@ -50,46 +50,75 @@ class FarmerBottomNav extends StatelessWidget {
           children: [
             for (var i = 0; i < _labels.length; i++)
               Expanded(
-                child: InkWell(
+                child: NavBarItem(
+                  icon: _icons[i],
+                  label: _labels[i],
+                  selected: i == currentIndex,
                   onTap: () => onTap(i),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 2,
-                        decoration: BoxDecoration(
-                          color: i == currentIndex
-                              ? TamuColors.primary
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Icon(
-                        _icons[i],
-                        size: 19,
-                        color: i == currentIndex
-                            ? TamuColors.primary
-                            : TamuColors.textSecondary,
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        _labels[i],
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: i == currentIndex
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: i == currentIndex
-                              ? TamuColors.primary
-                              : TamuColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Height of the bottom menu bar (big enough for older users' thumbs).
+const double kNavBarHeight = 72;
+
+/// One button of a bottom menu bar, used by the farmer and buyer menus.
+/// Label at 14 px; a long word ("Permintaan") shrinks to fit its quarter of
+/// the bar instead of overflowing when phone text is enlarged.
+class NavBarItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const NavBarItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? TamuColors.primary : TamuColors.textSecondary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 32,
+              height: 3,
+              decoration: BoxDecoration(
+                color: selected ? TamuColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 5),
+            Icon(icon, size: 28, color: color),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: color,
+                      )),
+                ),
+              ),
+            ),
           ],
         ),
       ),
