@@ -112,10 +112,18 @@ final Map<String, String> _upperKeys = {
     if (!key.contains('{}') && key.toUpperCase() != key) key.toUpperCase(): key,
 };
 
+final RegExp _gap = RegExp(r'\\\{\\\}');
+final RegExp _letter = RegExp('[a-z]');
+
 class _Pattern {
   _Pattern(String english, this.malay)
       : regex = RegExp(
-          '^${english.split('{}').map(RegExp.escape).join('(.+?)')}\$',
+          '^${RegExp.escape(english).replaceAllMapped(_gap, (g) {
+            // Straight after a word, {} is a plural "s", which "1 crop" lacks.
+            return g.start > 0 && _letter.hasMatch(g.input[g.start - 1])
+                ? '(.*?)'
+                : '(.+?)';
+          })}\$',
           dotAll: true,
         );
   final RegExp regex;

@@ -36,14 +36,23 @@ void main() {
       );
       expect(tr('Only 3 kg of Tuhau available.'), 'Hanya 3 kg Tuhau tersedia.');
       expect(tr('Pending 3'), 'Menunggu 3');
+      expect(tr('Total RM 8.00'), 'Jumlah RM 8.00');
       expect(
         tr('This account is suspended. Please contact the TAMU admin. '
             'Reason: Fake listings'),
-        'Akaun ini telah digantung. Sila hubungi admin TAMU. '
+        'Akaun ini telah disekat. Sila hubungi admin TAMU. '
         'Sebab: Fake listings',
       );
       expect(tr('Good evening, Puan Siti'), 'Selamat malam, Puan Siti');
       expect(tr('Pickup · Kebun Jumat'), 'Ambil sendiri · Kebun Jumat');
+    });
+
+    test('translates one of something, not only several', () {
+      AppLanguage.malay.value = true;
+      expect(tr('1 listing'), '1 jualan');
+      expect(tr('3 listings'), '3 jualan');
+      expect(tr('1 crop'), '1 tanaman');
+      expect(tr('1 farm within 10 km'), '1 ladang dalam lingkungan 10 km');
     });
 
     test('translates validator messages', () {
